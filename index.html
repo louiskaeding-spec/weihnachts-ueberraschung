@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eine Weihnachtsüberraschung für dich 🎄</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#102b25;color:#f5ead1;
+ font-family:Georgia,serif;text-align:center;
+ min-height:100vh;
+}
+main{max-width:600px;margin:auto;padding:28px 18px}
+h1{color:#e8ce91;font-size:clamp(28px,6vw,42px)}
+h2{color:#e8ce91}
+p{line-height:1.7}
+.card{
+ background:#183b32;border:1px solid #a88b53;
+ border-radius:20px;padding:24px;margin-top:22px;
+ box-shadow:0 10px 40px #0005;
+}
+canvas{
+ width:100%;max-width:360px;aspect-ratio:1;
+ background:#081a16;border:3px solid #b99b60;
+ border-radius:10px;display:block;margin:20px auto;
+}
+button{
+ background:#d8bc7c;color:#172c24;border:0;
+ padding:14px 22px;border-radius:30px;
+ font-size:16px;font-weight:bold;cursor:pointer;
+ margin:7px;
+}
+button:hover{background:#f1dfae}
+#prize,#game{display:none}
+#score{font-size:23px;color:#f1d99f}
+.controls{
+ display:grid;grid-template-columns:repeat(3,60px);
+ justify-content:center;gap:6px;margin:15px;
+}
+.controls button{margin:0;padding:13px;font-size:20px}
+#plane{
+ font-size:65px;display:block;
+ animation:fly 5s ease-in-out infinite;
+}
+@keyframes fly{
+ 0%{transform:translate(-100px,20px) rotate(-8deg)}
+ 50%{transform:translate(100px,-20px) rotate(5deg)}
+ 100%{transform:translate(350px,10px) rotate(-5deg)}
+}
+.snow{color:#fff;font-size:23px;letter-spacing:15px}
+.hidden{display:none!important}
+.small{font-size:13px;color:#cbbd9e}
+</style>
+</head>
+<body>
+<main>
+<div class="snow">❄ ✧ ❄ ✧ ❄</div>
+
+<section id="start">
+<h1>🎄 Eine Weihnachtsüberraschung 🎄</h1>
+<p>Dieses Jahr wartet etwas ganz Besonderes auf dich.</p>
+<div class="card">
+<h2>Eine kleine Herausforderung ...</h2>
+<p>Beweise dein Geschick und sammle <b>10 Punkte</b> im Snake-Spiel.</p>
+<p>Danach wartet eine Überraschung auf dich! 🎁</p>
+<button onclick="startGame()">Spiel starten</button>
+</div>
+</section>
+
+<section id="game">
+<h1>🐍 Weihnachts-Snake</h1>
+<p>Sammle die Geschenke und erreiche 10 Punkte!</p>
+<div id="score">Punkte: 0 / 10</div>
+<canvas id="board" width="360" height="360"></canvas>
+<div class="controls">
+<span></span><button onclick="turn(0,-1)">▲</button><span></span>
+<button onclick="turn(-1,0)">◀</button>
+<button onclick="turn(0,1)">▼</button>
+<button onclick="turn(1,0)">▶</button>
+</div>
+<p class="small">Am Laptop kannst du auch die Pfeiltasten benutzen.</p>
+<button onclick="startGame()">Neu starten</button>
+</section>
+
+<section id="prize">
+<div class="snow">❄ ✧ ❄ ✧ ❄</div>
+<h1>Herzlichen Glückwunsch! 🎉</h1>
+<p>Du hast die 10 Punkte geschafft!</p>
+<div class="card">
+<h2>🎁 Dein Weihnachtsgeschenk</h2>
+<p>Du hast dir deine Überraschung verdient!</p>
+<button onclick="showSurprise()">Hier geht's zu deinem Preis ✨</button>
+</div>
+</section>
+
+<section id="surprise" class="hidden">
+<div class="snow">❄ ✧ ❄ ✧ ❄</div>
+<h1>Frohe Weihnachten! ❤️</h1>
+<div class="card">
+<span id="plane">✈️</span>
+<h2>Eine kleine Überraschung für dich ...</h2>
+<p style="font-size:23px;color:#f1d99f">
+Der nächste Flug geht auf mich! ✈️
+</p>
+<p>Pack deine Koffer, denn dein nächstes Abenteuer wartet schon!</p>
+<p>Wir suchen uns gemeinsam ein schönes Reiseziel aus und machen uns eine unvergessliche Zeit.</p>
+<hr style="border-color:#a88b53">
+<h2>🎄 Alles Gute zu Weihnachten! 🎄</h2>
+<p><i>Kleiner Haken: Der Flug gilt nur innerhalb Europas. 😉</i></p>
+<p>❤️</p>
+</div>
+</section>
+
+<div class="snow">❄ ✧ ❄ ✧ ❄</div>
+</main>
+
+<script>
+const canvas=document.getElementById("board");
+const ctx=canvas.getContext("2d");
+const size=20;
+let snake,food,dx,dy,nextX,nextY,score,timer,playing=false;
+
+function startGame(){
+ clearInterval(timer);
+ document.getElementById("start").style.display="none";
+ document.getElementById("prize").style.display="none";
+ document.getElementById("surprise").classList.add("hidden");
+ document.getElementById("game").style.display="block";
+ snake=[{x:8,y:9},{x:7,y:9},{x:6,y:9}];
+ dx=1;dy=0;nextX=1;nextY=0;score=0;
+ playing=true;
+ placeFood();
+ updateScore();
+ draw();
+ timer=setInterval(tick,140);
+}
+
+function placeFood(){
+ do{
+ food={x:Math.floor(Math.random()*18),
+       y:Math.floor(Math.random()*18)};
+ }while(snake.some(p=>p.x===food.x&&p.y===food.y));
+}
+
+function turn(x,y){
+ if(!playing)return;
+ if(x===-dx&&y===-dy)return;
+ nextX=x;nextY=y;
+}
+
+document.addEventListener("keydown",e=>{
+ const keys={
+ ArrowUp:[0,-1],ArrowDown:[0,1],
+ ArrowLeft:[-1,0],ArrowRight:[1,0]
+ };
+ if(keys[e.key]){
+ e.preventDefault();
+ turn(...keys[e.key]);
+ }
+});
+
+function tick(){
+ dx=nextX;dy=nextY;
+ const head={x:snake[0].x+dx,y:snake[0].y+dy};
+ if(head.x<0||head.x>=18||head.y<0||head.y>=18||
+ snake.some(p=>p.x===head.x&&p.y===head.y)){
+ gameOver();return;
+ }
+ snake.unshift(head);
+ if(head.x===food.x&&head.y===food.y){
+ score++;
+ updateScore();
+ if(score>=10){win();return}
+ placeFood();
+ }else snake.pop();
+ draw();
+}
+
+function draw(){
+ ctx.fillStyle="#081a16";
+ ctx.fillRect(0,0,360,360);
+ ctx.fillStyle="#d8bc7c";
+ ctx.fillRect(food.x*20+3,food.y*20+3,14,14);
+ snake.forEach((p,i)=>{
+ ctx.fillStyle=i===0?"#e8ce91":"#3f9c70";
+ ctx.fillRect(p.x*20+1,p.y*20+1,18,18);
+ });
+}
+
+function updateScore(){
+ document.getElementById("score").textContent=
+ "Punkte: "+score+" / 10";
+}
+
+function gameOver(){
+ playing=false;clearInterval(timer);
+ alert("Oh nein! Versuche es noch einmal. 🎄");
+ startGame();
+}
+
+function win(){
+ playing=false;clearInterval(timer);
+ document.getElementById("game").style.display="none";
+ document.getElementById("prize").style.display="block";
+}
+
+function showSurprise(){
+ document.getElementById("prize").style.display="none";
+ document.getElementById("surprise").classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+</script>
+</body>
+</html>
